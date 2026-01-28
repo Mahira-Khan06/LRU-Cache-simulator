@@ -1,1 +1,2 @@
-# LRU-Cache-simulator
+LRU Cache simulator
+
