@@ -1,16 +1,16 @@
 #include <iostream>
 #include <unordered_map>
 #include <list>
+
 using namespace std;
 
 class LRUCache {
 private:
     int capacity;
-    list<pair<int, int>> cache;  
-    unordered_map<int, list<pair<int, int>>::iterator> mp;
 
-    int hits = 0;
-    int misses = 0;
+    list<int> usageOrder;
+
+    unordered_map<int, pair<int, list<int>::iterator>> cache;
 
 public:
     LRUCache(int cap) {
@@ -18,84 +18,60 @@ public:
     }
 
     int get(int key) {
-        auto it = mp.find(key);
-
-        if (it == mp.end()) {
-            misses++;
+        if (cache.find(key) == cache.end()) {
             return -1;
         }
 
-        hits++;
+        usageOrder.splice(usageOrder.begin(), usageOrder, cache[key].second);
 
-        // Move accessed node to front 
-        auto node = it->second;
-        int value = node->second;
-
-        cache.erase(node);
-        cache.push_front({key, value});
-        mp[key] = cache.begin();
-
-        return value;
+        return cache[key].first;
     }
 
     void put(int key, int value) {
         if (capacity == 0) return;
 
-        auto it = mp.find(key);
+        if (cache.find(key) != cache.end()) {
+            cache[key].first = value;
 
-        if (it != mp.end()) {
-            cache.erase(it->second);
+            usageOrder.splice(usageOrder.begin(), usageOrder, cache[key].second);
         }
-        else if (cache.size() == capacity) {
-            auto last = cache.back();
-            mp.erase(last.first);
-            cache.pop_back();
-        }
+        else {
+            if (cache.size() == capacity) {
+                int lruKey = usageOrder.back();
+                usageOrder.pop_back();
+                cache.erase(lruKey);
+            }
 
-        cache.push_front({key, value});
-        mp[key] = cache.begin();
+            usageOrder.push_front(key);
+            cache[key] = {value, usageOrder.begin()};
+        }
     }
 
     void display() {
-        cout << "Cache State (MRU → LRU): ";
-        for (auto &p : cache) {
-            cout << p.first << ":" << p.second << " ";
-        }
-        cout << endl;
-    }
-
-    void stats() {
-        cout << "\nCache Hits: " << hits << endl;
-        cout << "Cache Misses: " << misses << endl;
-
-        int total = hits + misses;
-        if (total > 0) {
-            cout << "Hit Ratio: " << (double)hits / total << endl;
+        cout << "Cache (MRU → LRU): ";
+        for (int key : usageOrder) {
+            cout << "[" << key << ":" << cache[key].first << "] ";
         }
         cout << endl;
     }
 };
 
 int main() {
-    LRUCache lru(3);
+    LRUCache cache(2);
 
-    lru.put(1, 10);
-    lru.put(2, 20);
-    lru.put(3, 30);
-    lru.display();
+    cache.put(1, 10);
+    cache.display();
 
-    cout << "Get 2: " << lru.get(2) << endl;
-    lru.display();
+    cache.put(2, 20);
+    cache.display();
 
-    lru.put(4, 40);  
-    lru.display();
+    cout << "get(1) = " << cache.get(1) << endl;
+    cache.display();
 
-    cout << "Get 1: " << lru.get(1) << endl;  
-    cout << "Get 3: " << lru.get(3) << endl;
+    cache.put(3, 30);
+    cache.display();
 
-    lru.display();
-
-    lru.stats();
+    cout << "get(2) = " << cache.get(2) << endl;
 
     return 0;
 }
