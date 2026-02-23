@@ -1,6 +1,7 @@
 #include <iostream>
 #include <unordered_map>
 #include <list>
+#include <iomanip>
 
 using namespace std;
 
@@ -12,6 +13,10 @@ private:
 
     unordered_map<int, pair<int, list<int>::iterator>> cache;
 
+    // Nwe additions
+    int hits = 0;
+    int misses = 0;
+
 public:
     LRUCache(int cap) {
         capacity = cap;
@@ -19,11 +24,13 @@ public:
 
     int get(int key) {
         if (cache.find(key) == cache.end()) {
+            misses++;
             return -1;
         }
 
         usageOrder.splice(usageOrder.begin(), usageOrder, cache[key].second);
 
+        hits++;
         return cache[key].first;
     }
 
@@ -54,24 +61,34 @@ public:
         }
         cout << endl;
     }
+
+    void displayStats() {
+        int total = hits + misses;
+        double hitRatio = (total == 0) ? 0.0 : (double)hits / total;
+
+        cout << "\n --- Cache Statisticss ---\n";
+        cout << "Hits: " << hits << endl;
+        cout << "Misses: " << misses << endl;
+        cout << "Hit Ratio: " << fixed << setprecision(2)
+             << hitRatio * 100 << "%\n";
+        cout << "------------------------\n";
+    }
 };
 
 int main() {
     LRUCache cache(2);
 
     cache.put(1, 10);
-    cache.display();
-
     cache.put(2, 20);
-    cache.display();
 
-    cout << "get(1) = " << cache.get(1) << endl;
-    cache.display();
+    cache.get(1);   // HIT
+    cache.get(3);   // MISS
+    cache.put(3, 30);  // Evicts 2
+    cache.get(2);   // MISS
+    cache.get(3);   // HIT
 
-    cache.put(3, 30);
     cache.display();
-
-    cout << "get(2) = " << cache.get(2) << endl;
+    cache.displayStats();
 
     return 0;
 }
