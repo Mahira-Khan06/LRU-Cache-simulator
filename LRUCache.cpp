@@ -68,6 +68,15 @@ public:
         }
     }
 
+    void clearCache() {
+        cache.clear();
+        usageOrder.clear();
+        hits = 0;
+        misses = 0;
+        totalOperations = 0;
+        cout << "Cache cleared successfully.\n";
+    }
+
     void display() {
         cout << "\nCache (MRU → LRU): ";
         if (usageOrder.empty()) {
@@ -81,7 +90,7 @@ public:
     }
 
     void displayStatistics() {
-        cout << "\n === Cache Statisticss === \n";
+        cout << "\n=== Cache Statisticss ===\n";
         cout << "Capacity: " << capacity << endl;
         cout << "Current Size: " << cache.size() << endl;
         cout << "Total Operations: " << totalOperations << endl;
@@ -95,13 +104,13 @@ public:
         cout << "Hit Ratio: "
              << fixed << setprecision(2)
              << hitRatio * 100 << "%\n";
-        cout << "============================\n";
+        cout << "=======\n";
     }
 };
 
 int main() {
     int capacity;
-    cout << " === LRU Cache Simulator === \n";
+    cout << "=== LRU Cache Simulator ===\n";
     cout << "Enter cache capacity: ";
     cin >> capacity;
 
@@ -115,7 +124,8 @@ int main() {
         cout << "2. Get(key)\n";
         cout << "3. Display Cache\n";
         cout << "4. Display Statistics\n";
-        cout << "5. Exit\n";
+        cout << "5. Clear Cache\n";
+        cout << "6. Exit\n";
         cout << "Enter choice: ";
         cin >> choice;
 
@@ -147,6 +157,10 @@ int main() {
                 break;
 
             case 5:
+                cache.clearCache();
+                break;
+
+            case 6:
                 cout << "Exiting program...\n";
                 return 0;
 
