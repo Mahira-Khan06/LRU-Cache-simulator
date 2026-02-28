@@ -1,25 +1,70 @@
 #include <iostream>
 #include <unordered_map>
-#include <list>
 #include <iomanip>
 
 using namespace std;
 
 class LRUCache {
 private:
+    struct Node {
+        int key;
+        int value;
+        Node* prev;
+        Node* next;
+
+        Node(int k, int v) {
+            key = k;
+            value = v;
+            prev = next = nullptr;
+        }
+    };
+
     int capacity;
+    unordered_map<int, Node*> cache;
 
-    list<int> usageOrder;
+    Node* head; 
+    Node* tail; 
 
-    unordered_map<int, pair<int, list<int>::iterator>> cache;
 
     long long hits = 0;
     long long misses = 0;
     long long totalOperations = 0;
 
+    void addToFront(Node* node) {
+        node->next = head;
+        node->prev = nullptr;
+
+        if (head)
+            head->prev = node;
+
+        head = node;
+
+        if (!tail)
+            tail = node;
+    }
+
+    void removeNode(Node* node) {
+        if (node->prev)
+            node->prev->next = node->next;
+        else
+            head = node->next;
+
+        if (node->next)
+            node->next->prev = node->prev;
+        else
+            tail = node->prev;
+    }
+
+    void moveToFront(Node* node) {
+        removeNode(node);
+        addToFront(node);
+    }
+
 public:
     LRUCache(int cap) {
         capacity = cap;
+        head = nullptr;
+        tail = nullptr;
     }
 
     int get(int key) {
@@ -35,10 +80,10 @@ public:
             return -1;
         }
 
-        usageOrder.splice(usageOrder.begin(), usageOrder, cache[key].second);
-
+        Node* node = cache[key];
+        moveToFront(node);
         hits++;
-        return cache[key].first;
+        return node->value;
     }
 
     void put(int key, int value) {
@@ -50,47 +95,60 @@ public:
         }
 
         if (cache.find(key) != cache.end()) {
-            cache[key].first = value;
-            usageOrder.splice(usageOrder.begin(), usageOrder, cache[key].second);
+            Node* node = cache[key];
+            node->value = value;
+            moveToFront(node);
             cout << "Updated key: " << key << endl;
         }
         else {
             if (cache.size() == capacity) {
-                int lruKey = usageOrder.back();
-                usageOrder.pop_back();
-                cache.erase(lruKey);
-                cout << "Evicted LRU key: " << lruKey << endl;
+
+                cout << "Evicted LRU key: " << tail->key << endl;
+                cache.erase(tail->key);
+                Node* temp = tail;
+                removeNode(tail);
+                delete temp;
             }
 
-            usageOrder.push_front(key);
-            cache[key] = {value, usageOrder.begin()};
+            Node* newNode = new Node(key, value);
+            addToFront(newNode);
+            cache[key] = newNode;
             cout << "Inserted key: " << key << endl;
         }
     }
 
     void clearCache() {
+        Node* current = head;
+        while (current) {
+            Node* temp = current;
+            current = current->next;
+            delete temp;
+        }
+
         cache.clear();
-        usageOrder.clear();
-        hits = 0;
-        misses = 0;
-        totalOperations = 0;
+        head = tail = nullptr;
+
+        hits = misses = totalOperations = 0;
+
         cout << "Cache cleared successfully.\n";
     }
 
     void display() {
         cout << "\nCache (MRU → LRU): ";
-        if (usageOrder.empty()) {
+        if (!head) {
             cout << "Empty";
         } else {
-            for (int key : usageOrder) {
-                cout << "[" << key << ":" << cache[key].first << "] ";
+            Node* current = head;
+            while (current) {
+                cout << "[" << current->key << ":" << current->value << "] ";
+                current = current->next;
             }
         }
         cout << endl;
     }
 
     void displayStatistics() {
-        cout << "\n=== Cache Statisticss ===\n";
+        cout << "\n===== Cache Statistics =====\n";
         cout << "Capacity: " << capacity << endl;
         cout << "Current Size: " << cache.size() << endl;
         cout << "Total Operations: " << totalOperations << endl;
@@ -104,13 +162,13 @@ public:
         cout << "Hit Ratio: "
              << fixed << setprecision(2)
              << hitRatio * 100 << "%\n";
-        cout << "=======\n";
+        cout << "=====\n";
     }
 };
 
 int main() {
     int capacity;
-    cout << "=== LRU Cache Simulator ===\n";
+    cout << "LRU Cache Simulator (Manual DLL) \n";
     cout << "Enter cache capacity: ";
     cin >> capacity;
 
