@@ -130,7 +130,7 @@ public:
 
         hits = misses = totalOperations = 0;
 
-        cout << "Cache cleared successfully.\n";
+        cout << "Cleared cache successfully.\n";
     }
 
     void display() {
