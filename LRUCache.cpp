@@ -219,7 +219,7 @@ int main() {
                 break;
 
             case 6:
-                cout << "Exiting program...\n";
+                cout << "Exit program...\n";
                 return 0;
 
             default:
