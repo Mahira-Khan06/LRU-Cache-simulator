@@ -15,7 +15,8 @@ private:
         Node(int k, int v) {
             key = k;
             value = v;
-            prev = next = nullptr;
+            prev = nullptr;
+            next = nullptr;
         }
     };
 
@@ -25,7 +26,6 @@ private:
     Node* head; 
     Node* tail; 
 
-
     long long hits = 0;
     long long misses = 0;
     long long totalOperations = 0;
@@ -34,22 +34,23 @@ private:
         node->next = head;
         node->prev = nullptr;
 
-        if (head)
+        if (head != nullptr)
             head->prev = node;
 
         head = node;
 
-        if (!tail)
+        if (tail == nullptr)
             tail = node;
     }
 
+    // Remove node from list
     void removeNode(Node* node) {
-        if (node->prev)
+        if (node->prev != nullptr)
             node->prev->next = node->next;
         else
             head = node->next;
 
-        if (node->next)
+        if (node->next != nullptr)
             node->next->prev = node->prev;
         else
             tail = node->prev;
@@ -63,6 +64,17 @@ private:
 public:
     LRUCache(int cap) {
         capacity = cap;
+        head = nullptr;
+        tail = nullptr;
+    }
+
+    ~LRUCache() {
+        Node* current = head;
+        while (current != nullptr) {
+            Node* temp = current;
+            current = current->next;
+            delete temp;
+        }
         head = nullptr;
         tail = nullptr;
     }
@@ -82,6 +94,7 @@ public:
 
         Node* node = cache[key];
         moveToFront(node);
+
         hits++;
         return node->value;
     }
@@ -102,9 +115,9 @@ public:
         }
         else {
             if (cache.size() == capacity) {
-
                 cout << "Evicted LRU key: " << tail->key << endl;
                 cache.erase(tail->key);
+
                 Node* temp = tail;
                 removeNode(tail);
                 delete temp;
@@ -113,37 +126,45 @@ public:
             Node* newNode = new Node(key, value);
             addToFront(newNode);
             cache[key] = newNode;
+
             cout << "Inserted key: " << key << endl;
         }
     }
 
     void clearCache() {
         Node* current = head;
-        while (current) {
+
+        while (current != nullptr) {
             Node* temp = current;
             current = current->next;
             delete temp;
         }
 
         cache.clear();
-        head = tail = nullptr;
+        head = nullptr;
+        tail = nullptr;
 
-        hits = misses = totalOperations = 0;
+        hits = 0;
+        misses = 0;
+        totalOperations = 0;
 
-        cout << "Cleared cache successfully.\n";
+        cout << "Cache cleared successfully.\n";
     }
 
     void display() {
         cout << "\nCache (MRU → LRU): ";
-        if (!head) {
+
+        if (head == nullptr) {
             cout << "Empty";
-        } else {
+        }
+        else {
             Node* current = head;
-            while (current) {
+            while (current != nullptr) {
                 cout << "[" << current->key << ":" << current->value << "] ";
                 current = current->next;
             }
         }
+
         cout << endl;
     }
 
@@ -162,13 +183,15 @@ public:
         cout << "Hit Ratio: "
              << fixed << setprecision(2)
              << hitRatio * 100 << "%\n";
-        cout << "=====\n";
+
+        cout << "============================\n";
     }
 };
 
 int main() {
     int capacity;
-    cout << "LRU Cache Simulator (Manual DLL) \n";
+
+    cout << "===== LRU Cache Simulator (Manual Doubly Linked List) =====\n";
     cout << "Enter cache capacity: ";
     cin >> capacity;
 
@@ -185,6 +208,7 @@ int main() {
         cout << "5. Clear Cache\n";
         cout << "6. Exit\n";
         cout << "Enter choice: ";
+
         cin >> choice;
 
         switch (choice) {
@@ -198,11 +222,14 @@ int main() {
             case 2:
                 cout << "Enter key: ";
                 cin >> key;
+
                 value = cache.get(key);
+
                 if (value == -1)
                     cout << "Result: MISS (Key not found)\n";
                 else
                     cout << "Result: HIT, Value = " << value << endl;
+
                 cache.display();
                 break;
 
@@ -219,12 +246,16 @@ int main() {
                 break;
 
             case 6:
-                cout << "Exit program...\n";
+                cout << "Exiting program...\n";
                 return 0;
 
             default:
                 cout << "Invalid choice. Try again.\n";
         }
+    }
+
+    return 0;
+}
     }
 
     return 0;
