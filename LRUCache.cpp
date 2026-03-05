@@ -23,8 +23,8 @@ private:
     int capacity;
     unordered_map<int, Node*> cache;
 
-    Node* head; 
-    Node* tail; 
+    Node* head;
+    Node* tail;
 
     long long hits = 0;
     long long misses = 0;
@@ -34,23 +34,22 @@ private:
         node->next = head;
         node->prev = nullptr;
 
-        if (head != nullptr)
+        if (head)
             head->prev = node;
 
         head = node;
 
-        if (tail == nullptr)
+        if (!tail)
             tail = node;
     }
 
-    // Remove node from list
     void removeNode(Node* node) {
-        if (node->prev != nullptr)
+        if (node->prev)
             node->prev->next = node->next;
         else
             head = node->next;
 
-        if (node->next != nullptr)
+        if (node->next)
             node->next->prev = node->prev;
         else
             tail = node->prev;
@@ -61,7 +60,37 @@ private:
         addToFront(node);
     }
 
+    void copyFrom(const LRUCache& other) {
+        capacity = other.capacity;
+        hits = other.hits;
+        misses = other.misses;
+        totalOperations = other.totalOperations;
+
+        head = tail = nullptr;
+        cache.clear();
+
+        Node* current = other.head;
+        while (current) {
+            Node* newNode = new Node(current->key, current->value);
+            addToFront(newNode);
+            cache[newNode->key] = newNode;
+            current = current->next;
+        }
+    }
+
+    void freeMemory() {
+        Node* current = head;
+        while (current) {
+            Node* temp = current;
+            current = current->next;
+            delete temp;
+        }
+        head = tail = nullptr;
+        cache.clear();
+    }
+
 public:
+
     LRUCache(int cap) {
         capacity = cap;
         head = nullptr;
@@ -69,14 +98,52 @@ public:
     }
 
     ~LRUCache() {
-        Node* current = head;
-        while (current != nullptr) {
-            Node* temp = current;
-            current = current->next;
-            delete temp;
+        freeMemory();
+    }
+
+    LRUCache(const LRUCache& other) {
+        copyFrom(other);
+    }
+
+    LRUCache& operator=(const LRUCache& other) {
+        if (this != &other) {
+            freeMemory();
+            copyFrom(other);
         }
-        head = nullptr;
-        tail = nullptr;
+        return *this;
+    }
+
+    LRUCache(LRUCache&& other) noexcept {
+        capacity = other.capacity;
+        head = other.head;
+        tail = other.tail;
+        cache = move(other.cache);
+
+        hits = other.hits;
+        misses = other.misses;
+        totalOperations = other.totalOperations;
+
+        other.head = nullptr;
+        other.tail = nullptr;
+    }
+
+    LRUCache& operator=(LRUCache&& other) noexcept {
+        if (this != &other) {
+            freeMemory();
+
+            capacity = other.capacity;
+            head = other.head;
+            tail = other.tail;
+            cache = move(other.cache);
+
+            hits = other.hits;
+            misses = other.misses;
+            totalOperations = other.totalOperations;
+
+            other.head = nullptr;
+            other.tail = nullptr;
+        }
+        return *this;
     }
 
     int get(int key) {
@@ -132,17 +199,7 @@ public:
     }
 
     void clearCache() {
-        Node* current = head;
-
-        while (current != nullptr) {
-            Node* temp = current;
-            current = current->next;
-            delete temp;
-        }
-
-        cache.clear();
-        head = nullptr;
-        tail = nullptr;
+        freeMemory();
 
         hits = 0;
         misses = 0;
@@ -154,12 +211,11 @@ public:
     void display() {
         cout << "\nCache (MRU → LRU): ";
 
-        if (head == nullptr) {
+        if (!head) {
             cout << "Empty";
-        }
-        else {
+        } else {
             Node* current = head;
-            while (current != nullptr) {
+            while (current) {
                 cout << "[" << current->key << ":" << current->value << "] ";
                 current = current->next;
             }
@@ -252,10 +308,6 @@ int main() {
             default:
                 cout << "Invalid choice. Try again.\n";
         }
-    }
-
-    return 0;
-}
     }
 
     return 0;
