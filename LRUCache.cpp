@@ -1,27 +1,22 @@
 #include <iostream>
 #include <unordered_map>
 #include <iomanip>
-
 using namespace std;
 
+template <typename K, typename V>
 class LRUCache {
 private:
     struct Node {
-        int key;
-        int value;
+        K key;
+        V value;
         Node* prev;
         Node* next;
 
-        Node(int k, int v) {
-            key = k;
-            value = v;
-            prev = nullptr;
-            next = nullptr;
-        }
+        Node(K k, V v) : key(k), value(v), prev(nullptr), next(nullptr) {}
     };
 
     int capacity;
-    unordered_map<int, Node*> cache;
+    unordered_map<K, Node*> cache;
 
     Node* head;
     Node* tail;
@@ -34,48 +29,23 @@ private:
         node->next = head;
         node->prev = nullptr;
 
-        if (head)
-            head->prev = node;
-
+        if (head) head->prev = node;
         head = node;
 
-        if (!tail)
-            tail = node;
+        if (!tail) tail = node;
     }
 
     void removeNode(Node* node) {
-        if (node->prev)
-            node->prev->next = node->next;
-        else
-            head = node->next;
+        if (node->prev) node->prev->next = node->next;
+        else head = node->next;
 
-        if (node->next)
-            node->next->prev = node->prev;
-        else
-            tail = node->prev;
+        if (node->next) node->next->prev = node->prev;
+        else tail = node->prev;
     }
 
     void moveToFront(Node* node) {
         removeNode(node);
         addToFront(node);
-    }
-
-    void copyFrom(const LRUCache& other) {
-        capacity = other.capacity;
-        hits = other.hits;
-        misses = other.misses;
-        totalOperations = other.totalOperations;
-
-        head = tail = nullptr;
-        cache.clear();
-
-        Node* current = other.head;
-        while (current) {
-            Node* newNode = new Node(current->key, current->value);
-            addToFront(newNode);
-            cache[newNode->key] = newNode;
-            current = current->next;
-        }
     }
 
     void freeMemory() {
@@ -89,13 +59,26 @@ private:
         cache.clear();
     }
 
-public:
+    void copyFrom(const LRUCache& other) {
+        capacity = other.capacity;
+        hits = other.hits;
+        misses = other.misses;
+        totalOperations = other.totalOperations;
 
-    LRUCache(int cap) {
-        capacity = cap;
-        head = nullptr;
-        tail = nullptr;
+        head = tail = nullptr;
+        cache.clear();
+
+        Node* curr = other.head;
+        while (curr) {
+            Node* newNode = new Node(curr->key, curr->value);
+            addToFront(newNode);
+            cache[newNode->key] = newNode;
+            curr = curr->next;
+        }
     }
+
+public:
+    LRUCache(int cap) : capacity(cap), head(nullptr), tail(nullptr) {}
 
     ~LRUCache() {
         freeMemory();
@@ -113,6 +96,7 @@ public:
         return *this;
     }
 
+    // Move Constructor
     LRUCache(LRUCache&& other) noexcept {
         capacity = other.capacity;
         head = other.head;
@@ -146,17 +130,17 @@ public:
         return *this;
     }
 
-    int get(int key) {
+    V get(K key) {
         totalOperations++;
 
         if (capacity == 0) {
             misses++;
-            return -1;
+            return V(); 
         }
 
         if (cache.find(key) == cache.end()) {
             misses++;
-            return -1;
+            return V();
         }
 
         Node* node = cache[key];
@@ -166,7 +150,7 @@ public:
         return node->value;
     }
 
-    void put(int key, int value) {
+    void put(K key, V value) {
         totalOperations++;
 
         if (capacity == 0) {
@@ -178,13 +162,12 @@ public:
             Node* node = cache[key];
             node->value = value;
             moveToFront(node);
-            cout << "Updated key: " << key << endl;
+            cout << "Updated key\n";
         }
         else {
             if (cache.size() == capacity) {
-                cout << "Evicted LRU key: " << tail->key << endl;
+                cout << "Evicted LRU key\n";
                 cache.erase(tail->key);
-
                 Node* temp = tail;
                 removeNode(tail);
                 delete temp;
@@ -194,33 +177,27 @@ public:
             addToFront(newNode);
             cache[key] = newNode;
 
-            cout << "Inserted key: " << key << endl;
+            cout << "Inserted key\n";
         }
     }
 
     void clearCache() {
         freeMemory();
-
-        hits = 0;
-        misses = 0;
-        totalOperations = 0;
-
+        hits = misses = totalOperations = 0;
         cout << "Cache cleared successfully.\n";
     }
 
     void display() {
         cout << "\nCache (MRU → LRU): ";
-
         if (!head) {
             cout << "Empty";
         } else {
-            Node* current = head;
-            while (current) {
-                cout << "[" << current->key << ":" << current->value << "] ";
-                current = current->next;
+            Node* curr = head;
+            while (curr) {
+                cout << "[" << curr->key << ":" << curr->value << "] ";
+                curr = curr->next;
             }
         }
-
         cout << endl;
     }
 
@@ -239,54 +216,34 @@ public:
         cout << "Hit Ratio: "
              << fixed << setprecision(2)
              << hitRatio * 100 << "%\n";
-
         cout << "============================\n";
     }
 };
 
 int main() {
     int capacity;
-
-    cout << "===== LRU Cache Simulator (Manual Doubly Linked List) =====\n";
-    cout << "Enter cache capacity: ";
+    cout << "===== FINAL LRU Cache (GENERIC + RULE OF 5) =====\n";
+    cout << "Enter capacity: ";
     cin >> capacity;
 
-    LRUCache cache(capacity);
+    LRUCache<int, int> cache(capacity);
 
     int choice, key, value;
 
     while (true) {
         cout << "\nMenu:\n";
-        cout << "1. Put(key, value)\n";
-        cout << "2. Get(key)\n";
-        cout << "3. Display Cache\n";
-        cout << "4. Display Statistics\n";
-        cout << "5. Clear Cache\n";
-        cout << "6. Exit\n";
-        cout << "Enter choice: ";
-
+        cout << "1. Put\n2. Get\n3. Display\n4. Stats\n5. Clear\n6. Exit\nChoice: ";
         cin >> choice;
 
         switch (choice) {
             case 1:
-                cout << "Enter key and value: ";
                 cin >> key >> value;
                 cache.put(key, value);
-                cache.display();
                 break;
 
             case 2:
-                cout << "Enter key: ";
                 cin >> key;
-
-                value = cache.get(key);
-
-                if (value == -1)
-                    cout << "Result: MISS (Key not found)\n";
-                else
-                    cout << "Result: HIT, Value = " << value << endl;
-
-                cache.display();
+                cout << "Value: " << cache.get(key) << endl;
                 break;
 
             case 3:
@@ -302,13 +259,10 @@ int main() {
                 break;
 
             case 6:
-                cout << "Exiting program...\n";
                 return 0;
 
             default:
-                cout << "Invalid choice. Try again.\n";
+                cout << "Invalid\n";
         }
     }
-
-    return 0;
 }
